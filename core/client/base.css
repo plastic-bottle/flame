@@ -1,0 +1,1094 @@
+/* The design system shared with Iris: its tokens and component classes, copied unchanged where
+   possible (same names, same values), so the two tools look like one app and can share this file. */
+
+:root,
+.light-theme {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --panel-2: #f8f9fb;
+  --border: #e1e4ea;
+  --border-strong: #cdd2da;
+  --text: #1c2230;
+  --text-muted: #5d6879;
+  --text-faint: #98a2b0;
+  --accent: #3b5bdb;
+  --accent-hover: #3049b8;
+  --accent-soft: rgba(59, 91, 219, 0.1);
+  --code-bg: #f3f4f7;
+  --pdf-bg: #e6e8ec;
+
+  --error: #d6336c;
+  --error-strong: #c2255c;
+  --gap: #e67700;
+  --note: #1c7ed6;
+  --ok: #2b8a3e;
+  --error-bg: rgba(214, 51, 108, 0.16);
+  --gap-bg: rgba(245, 159, 0, 0.22);
+  --note-bg: rgba(28, 126, 214, 0.13);
+  --ok-bg: rgba(43, 138, 62, 0.12);
+  --error-line: rgba(214, 51, 108, 0.07);
+  --gap-line: rgba(245, 159, 0, 0.1);
+  --note-line: rgba(28, 126, 214, 0.06);
+  --flash: rgba(255, 212, 59, 0.5);
+
+  --mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, "DejaVu Sans Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow: 0 8px 28px rgba(20, 24, 34, 0.18), 0 1px 3px rgba(20, 24, 34, 0.1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121418;
+    --panel: #1a1d23;
+    --panel-2: #20242b;
+    --border: #2c3139;
+    --border-strong: #3a404a;
+    --text: #e2e5ea;
+    --text-muted: #a1aab6;
+    --text-faint: #6c7583;
+    --accent: #5c7cfa;
+    --accent-hover: #748ffc;
+    --accent-soft: rgba(92, 124, 250, 0.16);
+    --code-bg: #23272f;
+    --pdf-bg: #0e1013;
+    --error: #f06595;
+    --gap: #ffa94d;
+    --note: #4dabf7;
+    --ok: #51cf66;
+    --error-line: rgba(240, 101, 149, 0.1);
+    --gap-line: rgba(255, 169, 77, 0.1);
+    --note-line: rgba(77, 171, 247, 0.08);
+    --shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+body.dragging {
+  user-select: none;
+  cursor: col-resize;
+}
+body.dragging iframe {
+  pointer-events: none;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+button {
+  font-family: inherit;
+}
+/* Inherited colors don't pick up the light variables, so set them again. */
+.light-theme {
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ layout */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+.workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+.splitter {
+  width: 5px;
+  flex: none;
+  cursor: col-resize;
+  background: var(--border);
+  transition: background 0.15s;
+}
+.splitter:hover {
+  background: var(--accent);
+}
+.spacer {
+  flex: 1;
+}
+.muted {
+  color: var(--text-muted);
+}
+.small {
+  font-size: 12px;
+}
+.ok-text {
+  color: var(--ok);
+}
+.error-text {
+  color: var(--error);
+}
+
+/* ------------------------------------------------------------------ top bar */
+.topbar {
+  height: 50px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 6px;
+}
+.logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-family: Georgia, serif;
+  font-size: 17px;
+}
+.brand-name {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.caret {
+  color: var(--text-faint);
+  margin-left: 4px;
+}
+.save-state {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.save-state.error {
+  color: var(--error);
+}
+/* A service the app depends on (Iris: "Lean ready"): a dot and a short label. */
+.service-status {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+}
+.service-status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+.service-status.ok .dot {
+  background: var(--ok);
+}
+.service-status.bad .dot {
+  background: var(--gap);
+}
+button.service-status {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+button.service-status:hover {
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ menus */
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  min-width: 260px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 4px;
+}
+.menu-section {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  padding: 6px 10px 4px;
+}
+.menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--text);
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+.menu-item:hover {
+  background: var(--accent-soft);
+}
+.menu-item:disabled {
+  color: var(--text-faint);
+  cursor: default;
+  background: none;
+}
+.menu-item.active {
+  font-weight: 600;
+  color: var(--accent);
+}
+.menu-item.danger {
+  color: var(--error);
+}
+.menu-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+.menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-detail {
+  margin-left: auto;
+  flex: none;
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+.menu-empty,
+.menu-note {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--text-faint);
+  line-height: 1.45;
+}
+.menu-note {
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 8px;
+}
+
+/* ------------------------------------------------------------------ buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.12s, border-color 0.12s;
+}
+.btn:hover:not(:disabled) {
+  background: var(--panel-2);
+  border-color: var(--text-faint);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  font-weight: 550;
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.btn.ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+.btn.ghost.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.btn.small {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12.5px;
+}
+.btn.icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  font-size: 16px;
+}
+.btn.small.icon {
+  width: 26px;
+}
+.btn.danger {
+  color: var(--error);
+  border-color: var(--error);
+}
+/* A destructive action that doesn't need the weight of a danger button. */
+.btn.danger-text {
+  color: var(--error);
+}
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--accent);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+.spinner.small {
+  width: 12px;
+  height: 12px;
+}
+.spinner.light {
+  border-color: white;
+  border-right-color: transparent;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ text inputs (one style for all of them) */
+.input,
+.textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+.input {
+  height: 32px;
+  padding: 0 10px;
+}
+.input.small {
+  height: 28px;
+  font-size: 13px;
+}
+.textarea {
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.input:focus,
+.textarea:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* ------------------------------------------------------------------ pane toolbars & tabs */
+.pane-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 13px;
+}
+.tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 0 8px;
+  height: 36px;
+  align-items: flex-end;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: none;
+  color: var(--text-muted);
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tab.active {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 550;
+  margin-bottom: -1px;
+  height: 31px;
+}
+.tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.tab-count {
+  background: var(--error);
+  color: white;
+  border-radius: 9px;
+  font-size: 11px;
+  padding: 0 6px;
+  line-height: 16px;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+/* Pill tabs inside a panel (Iris: Formalization | Review). */
+.panel-tabs {
+  display: flex;
+  gap: 2px;
+}
+.panel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.panel-tab:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.panel-tab.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.chevron {
+  color: var(--text-faint);
+  transition: transform 0.15s;
+  font-size: 11px;
+  flex: none;
+}
+.chevron.down {
+  transform: rotate(90deg);
+}
+
+/* ------------------------------------------------------------------ chips, badges, banners */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.chip.running {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.chip.sev-error {
+  color: var(--error);
+  background: var(--error-line);
+}
+.chip.sev-gap {
+  color: var(--gap);
+  background: var(--gap-line);
+}
+.chip.sev-note {
+  color: var(--note);
+  background: var(--note-line);
+}
+.chip.ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+.chip.muted-chip {
+  color: var(--text-muted);
+  background: var(--code-bg);
+}
+.badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: white;
+  background: var(--text-faint);
+  flex: none;
+}
+.badge.sev-error {
+  background: var(--error);
+}
+.badge.sev-gap {
+  background: var(--gap);
+}
+.badge.sev-note {
+  background: var(--note);
+}
+.badge.ok {
+  background: var(--ok);
+}
+.rich p {
+  margin: 0 0 6px;
+}
+.rich p:last-child {
+  margin-bottom: 0;
+}
+.rich code {
+  background: var(--code-bg);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+.inline-rich,
+.inline-rich p {
+  display: inline;
+  margin: 0;
+}
+.banner {
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.banner.info {
+  background: var(--accent-soft);
+}
+.banner.warn {
+  background: var(--gap-line);
+}
+.banner.error {
+  background: var(--error-line);
+  color: var(--text);
+}
+.banner.ok {
+  background: var(--ok-bg);
+}
+
+/* ------------------------------------------------------------------ job progress (Iris's formalization progress) */
+.progress {
+  margin-bottom: 12px;
+}
+.progress-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 550;
+  margin-bottom: 6px;
+}
+.progress-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--code-bg);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.progress-bar > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.progress-log {
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: var(--panel-2);
+  font-size: 12.5px;
+}
+.log-status {
+  color: var(--text-muted);
+  padding: 1px 0;
+}
+.log-note {
+  padding: 3px 0;
+  border-left: 2px solid var(--accent-soft);
+  padding-left: 8px;
+  margin: 2px 0;
+}
+.log-note .rich p {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ empty states, modal */
+.empty-state {
+  margin: auto;
+  padding: 32px;
+  max-width: 540px;
+  text-align: center;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.empty-state.small {
+  padding: 6px 0;
+  text-align: left;
+  max-width: none;
+  margin: 0;
+}
+.fatal {
+  padding: 48px;
+  max-width: 640px;
+  margin: auto;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 22, 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+}
+.modal {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 20px 24px;
+}
+.modal h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+}
+.modal h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 18px 0 8px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  flex: 1;
+}
+.field > span {
+  font-size: 13px;
+  font-weight: 550;
+}
+.field input:not([type="checkbox"]):not([type="radio"]),
+.field select {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13.5px;
+  font-family: inherit;
+}
+.field input:focus,
+.field select:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+.field.checkbox {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+.field.checkbox span {
+  font-weight: 400;
+}
+.field.checkbox small {
+  display: block;
+  margin-top: 2px;
+}
+.field small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+label.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+.row {
+  display: flex;
+  gap: 14px;
+}
+.row.align-center {
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.row.spaced {
+  margin-bottom: 12px;
+}
+.choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.choice.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.choice input {
+  margin-top: 3px;
+}
+.choice span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.choice small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* ------------------------------------------------------------------ PDF viewer (core/client/PdfViewer.tsx) */
+.pdf-viewer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+.zoom-label {
+  font-size: 12px;
+  min-width: 40px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.pdf-viewer .pane-toolbar > .muted,
+.pdf-viewer .pane-toolbar > .btn {
+  white-space: nowrap;
+  flex: none;
+}
+.pdf-scroll {
+  flex: 1;
+  overflow: auto;
+  background: var(--pdf-bg);
+  padding: 18px 0 40px;
+}
+body.dragging .pdf-scroll {
+  pointer-events: none;
+}
+.pdf-page {
+  position: relative;
+  margin: 0 auto 18px;
+  background: white;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18), 0 0 1px rgba(0, 0, 0, 0.2);
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --user-unit: 1;
+}
+.pdf-canvas-holder {
+  position: absolute;
+  inset: 0;
+}
+.pdf-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pdf-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pdf-overlay .hl {
+  pointer-events: auto;
+}
+.hl {
+  position: absolute;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.hl-flash {
+  pointer-events: none;
+  background: var(--flash);
+  animation: fadeout 1.8s ease-out forwards;
+}
+@keyframes fadeout {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.pdf-popover {
+  position: absolute;
+  z-index: 30;
+  width: 430px;
+  max-height: 65%;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+/* pdf.js's text layer (from pdfjs-dist/web/pdf_viewer.css): invisible text over the page, for selecting and finding. */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent {
+  display: contents;
+}
+.textLayer ::selection {
+  background: var(--selection, rgba(59, 91, 219, 0.3));
+  color: transparent;
+}
+.textLayer br::selection {
+  background: transparent;
+}
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+.textLayer.selecting .endOfContent {
+  top: 0;
+}
+
+/* ------------------------------------------------------------------ references to numbered statements ("Thm 21") */
+.stmt-ref {
+  cursor: pointer;
+  border-radius: 2px;
+  text-decoration: underline dotted color-mix(in srgb, var(--accent) 75%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+.stmt-ref:hover,
+.stmt-ref:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+/* In a text layer: inline in its text, not placed and scaled as the layer's own spans are. */
+.textLayer .stmt-ref.stmt-ref.stmt-ref {
+  position: static;
+  transform: none;
+  font-size: inherit;
+  cursor: pointer;
+}
+.stmt-pop {
+  position: absolute;
+  z-index: 30;
+  width: max-content;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 8px;
+  cursor: auto;
+}
+.stmt-pop-print {
+  background: #fff;
+  border-radius: 4px;
+}
+.stmt-pop-print canvas {
+  display: block;
+}
+.stmt-pop-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+/* ------------------------------------------------------------------ file trees (Iris's project files) */
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding-right: 4px;
+  cursor: pointer;
+  color: var(--text);
+  white-space: nowrap;
+}
+.file-row:hover {
+  background: var(--accent-soft);
+}
+.file-row.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.file-row.folder {
+  color: var(--text-muted);
+  gap: 4px;
+}
+.file-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-row .icon {
+  flex: none;
+}
+.file-actions {
+  display: none;
+  flex: none;
+}
+.file-row:hover .file-actions {
+  display: flex;
+}
+.file-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.file-action:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+/* A brief confirmation at the bottom of a panel ("Copied figures/plot.png"). */
+.copy-note {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}

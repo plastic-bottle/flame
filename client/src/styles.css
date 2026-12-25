@@ -1,0 +1,1341 @@
+/* Flame's own styles. The design system (tokens, buttons, menus, modals, chips…) is in
+   core/client/base.css, shared with Cherry and Iris. */
+
+/* ------------------------------------------------------------------ theme: Flame's orange
+   As in Cherry, only the accent changes, so the tools are told apart at a glance. A burnt orange,
+   PyTorch's flame darkened enough to read as text on white and to stay clear of Cherry's red. */
+:root,
+.light-theme {
+  --accent: #d9480f;
+  --accent-hover: #b83c0c;
+  --accent-soft: rgba(217, 72, 15, 0.09);
+  --selection: rgba(217, 72, 15, 0.2);
+  /* base.css's amber for what needs a look would pass for the accent: here it's golden. */
+  --gap: #b8860b;
+  --gap-bg: rgba(250, 176, 5, 0.22);
+  --gap-line: rgba(250, 176, 5, 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #ff922b;
+    --accent-hover: #ffa94d;
+    --accent-soft: rgba(255, 146, 43, 0.14);
+    --selection: rgba(255, 146, 43, 0.28);
+    --gap: #fcc419;
+    --gap-line: rgba(252, 196, 25, 0.1);
+  }
+  .btn.primary,
+  .logo {
+    color: #2b1302;
+  }
+}
+.banner.info {
+  background: var(--code-bg);
+}
+.mono,
+.textarea.mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.faint {
+  color: var(--text-faint);
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ top bar and sidebar */
+.brand-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.workspace {
+  min-height: 0;
+}
+.sidebar {
+  flex: none;
+  width: 232px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-2);
+  border-right: 1px solid var(--border);
+  font-size: 13px;
+  overflow-y: auto;
+  padding-bottom: 12px;
+}
+.sidebar-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.project-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  margin: 0 6px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.project-row:hover {
+  background: var(--accent-soft);
+}
+.project-row.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.project-row .icon {
+  color: var(--text-muted);
+  flex: none;
+}
+.project-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+  background: hsl(var(--h, 160) 60% 48%);
+}
+.project-dot.big {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  margin-top: 7px;
+  align-self: flex-start;
+}
+.running-count {
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--panel);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.trouble {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gap);
+  flex: none;
+}
+/* Archived projects: folded under their own heading, dimmed. */
+.sidebar-toggle {
+  margin-top: 10px;
+  padding-right: 14px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar-toggle:hover {
+  color: var(--text);
+}
+.sidebar-count {
+  margin-left: 6px;
+  color: var(--text-faint);
+  font-weight: 500;
+}
+.project-row.archived:not(.active) {
+  color: var(--text-muted);
+}
+.project-row.archived .project-dot,
+.archived-row .project-dot {
+  opacity: 0.5;
+}
+.main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.main > .empty-state,
+.main > .fatal {
+  overflow: auto;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  max-width: min(640px, calc(100vw - 40px));
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  z-index: 200;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ overview */
+.overview {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 20px 32px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.card-name {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.stat b {
+  color: var(--text);
+  font-weight: 650;
+}
+.stat.zero {
+  color: var(--text-faint);
+}
+.stat.zero b {
+  color: var(--text-faint);
+  font-weight: 500;
+}
+.stat.strong b {
+  color: var(--accent);
+}
+.card-burn,
+.run-burn {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.card-roadmap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.card-progress {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.card-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.card-steps {
+  list-style: none;
+  margin: -4px 0 0;
+  padding: 0;
+  font-size: 13px;
+}
+.card-steps li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.card-alert {
+  font-size: 12.5px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.card-alert.gap {
+  background: var(--gap-line);
+  color: var(--gap);
+}
+.card-alert.error {
+  background: var(--error-line);
+  color: var(--error);
+}
+.new-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 96px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-muted);
+}
+.new-card:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.archived-section {
+  margin-top: 22px;
+}
+.archived-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.archived-head:hover {
+  color: var(--text);
+}
+.archived-head .faint {
+  font-weight: 500;
+}
+.archived-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 6px 12px;
+  margin-top: 8px;
+}
+.archived-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.archived-row:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.archived-row .faint {
+  flex: none;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ a project's dashboard */
+.project-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.dash-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  container-type: inline-size;
+}
+.dashboard {
+  padding: 14px 18px 32px;
+}
+.dash-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.dash-head .btn {
+  margin-top: 2px;
+}
+.dash-title {
+  flex: 1;
+  min-width: 0;
+}
+.dash-head > .spacer {
+  display: none;
+}
+.dash-title h1 {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dash-folder {
+  display: block;
+  max-width: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--text-faint);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dash-folder:hover {
+  color: var(--text-muted);
+  text-decoration: underline;
+}
+.dash-banner {
+  margin-bottom: 12px;
+}
+.archived-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.dash {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.dash-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* By the room the dashboard has beside the agent, not the window's width. */
+@container (max-width: 860px) {
+  .dash {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ panels */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  min-width: 0;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-title {
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+.panel-count {
+  display: inline-flex;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.panel-body {
+  padding: 4px 0;
+}
+.panel-empty {
+  padding: 10px 12px;
+  color: var(--text-faint);
+  font-size: 13px;
+}
+.group {
+  margin-top: 2px;
+}
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 12px 5px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  text-align: left;
+}
+.group-head:hover {
+  color: var(--text);
+}
+.group-head.static {
+  cursor: default;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.group-count {
+  color: var(--text-faint);
+  font-weight: 500;
+}
+.file-tag {
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text-muted);
+  border-radius: 4px;
+  padding: 0 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.file-tag:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.file-error {
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--error);
+}
+.row-time {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.menu-anchor {
+  position: relative;
+  display: inline-flex;
+}
+.menu-right {
+  left: auto;
+  right: 0;
+}
+.menu {
+  min-width: 190px;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.state-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------ runs */
+.run + .run,
+.group .run:first-of-type {
+  border-top: 1px solid var(--border);
+}
+.run.open {
+  background: var(--panel-2);
+}
+.run-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.run-row:hover {
+  background: var(--panel-2);
+}
+.run-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+.state-running .run-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 0 var(--accent-soft);
+  animation: beat 2s ease-out infinite;
+}
+.state-starting .run-dot,
+.state-queued .run-dot {
+  background: var(--note);
+}
+.state-idle .run-dot {
+  background: var(--gap);
+}
+.state-failed .run-dot,
+.state-unreachable .run-dot {
+  background: var(--error);
+}
+.state-done .run-dot {
+  background: var(--ok);
+}
+@keyframes beat {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.run-main {
+  flex: 1;
+  min-width: 0;
+}
+.run-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.run-name {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-where {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.run-detail {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.run-progress .progress-bar {
+  flex: 1;
+  margin: 0;
+  max-width: 320px;
+}
+.run-side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  min-height: 19px;
+}
+.run-gpu {
+  color: var(--text);
+  font-weight: 550;
+}
+.run-time {
+  min-width: 52px;
+  text-align: right;
+}
+.run-time.stale {
+  color: var(--gap);
+}
+.gpu-meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+.gpu-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 5px;
+  height: 16px;
+  border-radius: 1.5px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.gpu-bar > span {
+  display: block;
+  width: 100%;
+  background: var(--accent);
+}
+.gpu-bar > span.low {
+  background: var(--gap);
+}
+.run-detail-box {
+  padding: 0 12px 10px 31px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.run-jobs {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+}
+.run-jobs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  min-width: 0;
+}
+.job-kind {
+  flex: none;
+  width: 34px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+.job-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.job-time {
+  flex: none;
+  color: var(--text-faint);
+}
+.run-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--text-muted);
+}
+.run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: -8px;
+}
+.run-actions .btn {
+  font-family: var(--sans);
+}
+.run-sources {
+  border-top: 1px solid var(--border);
+  padding: 6px 8px 8px;
+  background: var(--panel-2);
+  border-radius: 0 0 9px 9px;
+}
+.source-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+/* A source that answered is unremarkable (its runs say how things are); one that failed is red. */
+.source .dot {
+  background: var(--text-faint);
+  width: 7px;
+  height: 7px;
+}
+.source.bad .dot {
+  background: var(--error);
+}
+.source-error {
+  padding: 3px 8px;
+  font-size: 12px;
+  color: var(--error);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+/* ------------------------------------------------------------------ roadmap */
+.stage {
+  padding: 4px 0 6px;
+}
+.stage + .stage {
+  border-top: 1px solid var(--border);
+}
+.stage-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px 0 12px;
+}
+.stage-title {
+  font-size: 13.5px;
+  font-weight: 650;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-count {
+  font-size: 12px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.stage-bar {
+  display: flex;
+  width: 72px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--code-bg);
+  overflow: hidden;
+  flex: none;
+}
+.stage-bar .done {
+  background: var(--ok);
+}
+.stage-bar .running {
+  background: var(--accent);
+}
+.stage-more,
+.step-more {
+  visibility: hidden;
+}
+.stage-head:hover .stage-more,
+.stage-more[aria-expanded="true"],
+.step:hover .step-more,
+.step-more[aria-expanded="true"] {
+  visibility: visible;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px 0 12px;
+  position: relative;
+}
+.step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-height: 28px;
+}
+/* The line joining the marks, from this step's mark to the next one's. */
+.step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 19px;
+  bottom: -7px;
+  width: 1.5px;
+  background: var(--border);
+}
+.step.state-done:not(:last-child)::before {
+  background: color-mix(in srgb, var(--ok) 45%, var(--border));
+}
+.step-mark-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 1px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+}
+.step-mark-btn:hover {
+  background: var(--accent-soft);
+}
+.step-mark {
+  flex: none;
+}
+.step-mark .ring {
+  fill: var(--panel);
+  stroke: var(--text-faint);
+  stroke-width: 1.5;
+}
+.mark-next .ring {
+  stroke: var(--accent);
+}
+.mark-running .ring {
+  stroke: var(--accent);
+}
+.mark-running .fill {
+  fill: var(--accent);
+}
+.mark-done .fill {
+  fill: var(--ok);
+}
+.mark-blocked .fill {
+  fill: var(--gap);
+}
+.pulse {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.menu .step-mark .ring {
+  fill: var(--panel);
+}
+.step-text {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  line-height: 1.4;
+}
+.step-title {
+  font-size: 13.5px;
+}
+.state-done .step-title {
+  color: var(--text-muted);
+}
+.state-dropped .step-title {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+.state-running .step-title,
+.state-next .step-title {
+  font-weight: 600;
+}
+.step-note {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+.step-more {
+  margin-top: 1px;
+}
+.step-add {
+  padding: 4px 12px 2px 45px;
+}
+.step-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 0 41px;
+  padding: 3px 6px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.step-add-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.sessions-panel .step-add-btn,
+.results-panel .step-add-btn {
+  margin-left: 8px;
+}
+
+/* ------------------------------------------------------------------ to-do */
+.todo-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 8px 4px;
+  padding: 0 8px;
+  height: 32px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  color: var(--text-faint);
+}
+.todo-add:focus-within {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.todo-add-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+.todo-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  padding: 3px 8px 3px 12px;
+}
+.todo-row:hover {
+  background: var(--panel-2);
+}
+.todo-check {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--ok);
+  cursor: pointer;
+}
+.todo-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+.todo-row.done .todo-title {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-faint);
+}
+.owner {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--text-muted);
+  background: var(--code-bg);
+  border-radius: 9px;
+  padding: 0 7px;
+  line-height: 18px;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo-due {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.todo-due.late {
+  color: var(--error);
+  font-weight: 550;
+}
+.row-actions {
+  flex: none;
+  display: flex;
+  gap: 1px;
+  visibility: hidden;
+}
+.todo-row:hover .row-actions {
+  visibility: visible;
+}
+
+/* ------------------------------------------------------------------ git */
+.repo {
+  padding: 4px 0 6px;
+}
+.repo + .repo {
+  border-top: 1px solid var(--border);
+}
+.repo-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 6px 0 12px;
+}
+.repo-name {
+  font-weight: 650;
+  font-size: 13.5px;
+}
+.branch-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  min-width: 0;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.git-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 12px 2px 10px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+button.git-line {
+  cursor: pointer;
+}
+button.git-line:hover {
+  background: var(--panel-2);
+}
+.git-line b {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.git-line .faint {
+  font-size: 12px;
+  margin-left: 2px;
+}
+.git-line.up .icon {
+  color: var(--accent);
+}
+.git-line.down .icon {
+  color: var(--note);
+}
+.git-line.changes .icon {
+  color: var(--gap);
+}
+.git-line.branch .icon {
+  color: var(--text-muted);
+}
+.git-line.quiet {
+  color: var(--text-muted);
+}
+.chevron-gap {
+  width: 12px;
+  flex: none;
+}
+.branch-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.commit-list,
+.change-list {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0 12px 0 48px;
+  font-size: 12.5px;
+}
+.commit-list li,
+.change-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  min-width: 0;
+}
+.hash {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 11.5px;
+}
+.commit-subject,
+.change-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.change-path {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.change-kind {
+  flex: none;
+  width: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gap);
+  background: none;
+}
+.change-untracked .change-kind,
+.change-added .change-kind {
+  color: var(--ok);
+}
+.change-deleted .change-kind,
+.change-conflict .change-kind {
+  color: var(--error);
+}
+.repo-foot {
+  display: flex;
+  gap: 14px;
+  padding: 2px 12px 0 31px;
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
+/* ------------------------------------------------------------------ results and sessions */
+.result-row,
+.session-row {
+  height: 30px;
+  padding: 0 10px 0 12px;
+  font-size: 13px;
+}
+.result-row .icon {
+  color: var(--text-muted);
+}
+.result-dir {
+  color: var(--text-faint);
+}
+.session-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.session-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.session-row.active .session-dot {
+  background: var(--accent);
+  animation: beat 2s ease-out infinite;
+}
+.session-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-row.active .session-title {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ dialogs */
+.modal.narrow {
+  width: min(520px, calc(100vw - 32px));
+}
+.modal-actions .spacer {
+  flex: 1;
+}
+.hue-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 34px;
+}
+.hue {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background: hsl(var(--h) 60% 48%);
+  cursor: pointer;
+  padding: 0;
+}
+.hue.selected {
+  border-color: var(--text);
+}
+
+.field small.muted {
+  color: var(--text-faint);
+}

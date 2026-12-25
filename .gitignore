@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Your projects: their to-do lists, roadmaps, run sources and runs added by hand or by agents
+data/
+*.log
