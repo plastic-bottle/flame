@@ -96,6 +96,29 @@ A script can report its runs the same way (or with `POST /api/projects/<id>/runs
 which answers with the run). A run reported this way that hasn't been updated for 45 minutes while
 running shows its time in amber. Only requests from this computer to `localhost` are answered.
 
+### Jobs that report their own progress
+
+A job on a machine Flame reaches over SSH can keep its own bar moving, with no conversation open. It
+writes a small JSON file in `~/.flame/` there; Flame reads those about once a minute (also with its
+window closed, as long as its server runs) and updates the reported run of the same name: how much is
+done, the percentage, the ETA from its recent pace, and how it ended. What a job last said stays when
+its pod is gone. A job whose process disappears without saying how it ended is marked failed after 3
+minutes. What you or a conversation report in between stands until the job writes again.
+
+`pod/flame_progress.py` (also at `GET /api/flame_progress.py`) writes the file: from inside a Python job,
+or from outside one that's already running, by counting the rows it writes or reading its log. It needs
+Python 3.8 and nothing else.
+
+```sh
+python flame_progress.py watch --name "Generate answers" --rows 'runs/gen/*.jsonl' --total 20000 --unit answers --pid 4242
+```
+
+```sh
+# Where the machine is; the same label again replaces the address, for a new pod
+curl -s localhost:3230/api/projects/<id>/tools/watch_machine -d '{"label": "B300 pod", "address": "203.0.113.7:37546"}'
+curl -s localhost:3230/api/projects/<id>/tools/unwatch_machine -d '{"machine": "B300 pod"}'
+```
+
 ## What's kept
 
 `data/projects/<id>.json` holds each project's settings, to-dos, roadmap and the runs added by hand
@@ -119,6 +142,7 @@ server/git.ts          Git: unpushed, to pull, uncommitted, other branches
 server/sessions.ts     Claude Code sessions, from ~/.claude/projects
 server/dashboard.ts    The dashboard as text, for conversations
 server/prompt.ts       The prompt Copy prompt copies
+pod/flame_progress.py  What a job on a watched machine uses to say how far it is
 server/changes.ts      Telling open pages that a conversation changed the project
 server/runs/           Runs: RunPod, SSH, Modal, commands, and the ones added by hand
 shared/                Types, and reading checkboxes out of markdown
