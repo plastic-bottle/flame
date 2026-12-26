@@ -14,7 +14,10 @@ current: **Copy prompt** on a project gives one everything it needs (below).
   here or read from markdown files in the repository (`ROADMAP.md`). A step kept here shows where
   it's at in one line, with **Details** and **Results** behind buttons (paragraphs, lists and tables,
   and a link to the full report). In `set_step` these are `now` (90 characters at most), `note`,
-  `results` and `report`.
+  `results` and `report`. The details open with a picture of the step's stages, its `flow`: blocks from
+  left to right, and splits into streams that go side by side (and join again). A block is stored as
+  done, running or blocked; it shows as ready once everything before it is done. Under the picture is
+  what's going on in the current blocks; click another to read its note.
 - **The to-do list**: items added here (with who and when), and the open checkboxes of markdown files
   in the repository (`TODO.md`), which tick off in the file itself.
 - **Git**, for each of the project's repositories: commits not pushed, commits to pull (as of the last
@@ -79,6 +82,7 @@ curl -s localhost:3230/api/projects/<id>/tools/report_run -d '{"name": "sft-8b",
 curl -s localhost:3230/api/projects/<id>/tools/add_todo -d '{"title": "Pick the judge", "owner": "me", "due": "2026-12-16"}'
 curl -s localhost:3230/api/projects/<id>/tools/update_todo -d '{"todo": "Pick the judge", "done": true}'
 curl -s localhost:3230/api/projects/<id>/tools/set_step -d '{"step": "Q2 follow-ups", "state": "running", "now": "Judging, 3 of 5 done"}'
+curl -s localhost:3230/api/projects/<id>/tools/set_block -d '{"step": "Q2 follow-ups", "block": "large / Train", "state": "running"}'
 curl -s localhost:3230/api/projects/<id>/tools/set_eta -d '{"run": "train-pod", "eta": "2026-12-21T04:00-05:00"}'   # a watched run, by name; null clears
 ```
 
