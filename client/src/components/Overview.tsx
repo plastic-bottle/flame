@@ -3,7 +3,7 @@
 import { useNow } from "../../../core/client/hooks.tsx";
 import type { ProjectSummary, RepoState, RunsReport } from "../../../shared/types.ts";
 import { ACTIVE_STATES, dateLabel, money } from "../lib/format.ts";
-import { StepMark } from "./RoadmapPanel.tsx";
+import { StepMark } from "./StepMark.tsx";
 import { Chevron, Icon } from "./Icon.tsx";
 import { CodeText } from "./ui.tsx";
 

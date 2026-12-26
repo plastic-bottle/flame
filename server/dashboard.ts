@@ -1,5 +1,6 @@
 // The dashboard as text, for Claude Code conversations (see prompt.ts): what they read before they
 // start, and whenever they need to know how the project stands.
+import { flowText, placeBlocks } from "../shared/flow.ts";
 import type { ProjectView, RepoState, RunsReport } from "../shared/types.ts";
 
 const ago = (at: number) => {
@@ -38,6 +39,10 @@ export function dashboardText(v: ProjectView, runs: RunsReport, git: RepoState[]
     lines.push(`### ${s.title}`);
     for (const x of s.steps) {
       lines.push(`- [${x.state}] ${x.title} (id ${x.id})${x.now ? `: ${x.now}` : ""}`);
+      if (x.flow) {
+        lines.push(`  flow: ${flowText(x.flow)}`);
+        for (const b of placeBlocks(x.flow)) if (b.block.note) lines.push(`    ${b.path}: ${b.block.note}`);
+      }
       for (const k of ["note", "results", "report"] as const) if (x[k]) lines.push(`  ${k}: ${x[k].replace(/\n/g, "\n    ")}`);
     }
   }

@@ -16,10 +16,11 @@ import { projectSessions } from "./sessions.ts";
 import { deleteProject, getProject, idFor, listProjects, newId, saveNew, updateProject } from "./store.ts";
 import { run } from "./exec.ts";
 import { jsonBody } from "./body.ts";
+import { BLOCK_STATES } from "../shared/flow.ts";
 import { announceChange, watchChanges } from "./changes.ts";
 import { dashboardText, when } from "./dashboard.ts";
 import { conversationPrompt } from "./prompt.ts";
-import { addTodo, changeRun, changeTodo, RunFields, setStep, setWatchedEta, StepFields, TodoFields, upsertRun } from "./actions.ts";
+import { addTodo, changeRun, changeTodo, FlowField, RunFields, setBlock, setStep, setWatchedEta, StepFields, TodoFields, upsertRun } from "./actions.ts";
 import { toTime } from "./runs/command.ts";
 
 const PORT = Number(process.env.PORT ?? 3230);
@@ -226,7 +227,7 @@ app.post(
 
 // ------------------------------------------------------------------ roadmap
 
-const Step = z.object({ id: z.string().optional(), title: z.string().trim().min(1), state: z.enum(STEP_STATES), now: z.string().optional(), note: z.string().optional(), results: z.string().optional(), report: z.string().optional() });
+const Step = z.object({ id: z.string().optional(), title: z.string().trim().min(1), state: z.enum(STEP_STATES), now: z.string().optional(), note: z.string().optional(), results: z.string().optional(), report: z.string().optional(), flow: FlowField.optional() });
 /** A step's texts, without the empty ones. */
 const stepTexts = (x: z.infer<typeof Step>) => Object.fromEntries((["now", "note", "results", "report"] as const).flatMap((k) => (x[k]?.trim() ? [[k, x[k].trim()]] : [])));
 const StageSchema = z.object({ id: z.string().optional(), title: z.string().trim().min(1), steps: z.array(Step) });
@@ -237,7 +238,7 @@ app.put(
     const b = body(z.object({ stages: z.array(StageSchema) }), req.body);
     const { data } = updateProject(param(req, "id"), (d) => {
       d.roadmap = b.stages.map(
-        (s): Stage => ({ id: s.id || newId(), title: s.title, steps: s.steps.map((x) => ({ id: x.id || newId(), title: x.title, state: x.state, ...stepTexts(x) })) }),
+        (s): Stage => ({ id: s.id || newId(), title: s.title, steps: s.steps.map((x) => ({ id: x.id || newId(), title: x.title, state: x.state, ...stepTexts(x), ...(x.flow?.length ? { flow: x.flow } : {}) })) }),
       );
     });
     res.json(view(data));
@@ -360,6 +361,10 @@ tool("set_step", (id, b) => {
   const { step, stage, ...rest } = body(StepFields.extend({ step: z.string().trim().min(1), stage: z.string().trim().min(1).optional() }), b);
   const x = setStep(id, step, rest, stage);
   return `${x.title}: ${x.state}.`;
+});
+tool("set_block", (id, b) => {
+  const { step, block, ...rest } = body(z.object({ step: z.string().trim().min(1), block: z.string().trim().min(1), state: z.enum(BLOCK_STATES).nullable().optional(), note: z.string().max(400).optional() }), b);
+  return setBlock(id, step, block, rest);
 });
 
 /** Says "changed" each time a conversation (or a script) changes the project, for its open pages. */

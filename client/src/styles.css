@@ -1051,6 +1051,190 @@ h3 {
 .step-body li + li {
   margin-top: 3px;
 }
+.step-body:has(.flow-wrap) {
+  max-width: none;
+}
+.step-body:has(.flow-wrap) > :not(.flow-wrap) {
+  max-width: 76ch;
+}
+/* A flow: blocks joined by lines, streams above each other between two brackets. */
+.flow-wrap {
+  --flow-line: var(--border-strong);
+}
+.flow-scroll {
+  overflow-x: auto;
+  padding: 3px 0;
+}
+.flow-line {
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+.flow-link {
+  flex: none;
+  width: 13px;
+  height: 1.5px;
+  background: var(--flow-line);
+}
+.flow-link.done {
+  background: color-mix(in srgb, var(--ok) 60%, var(--flow-line));
+}
+.flow-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 3px 9px 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+}
+.flow-block .step-mark .ring {
+  fill: none;
+}
+button.flow-block {
+  cursor: pointer;
+}
+button.flow-block:hover,
+.flow-block.picked {
+  background: var(--accent-soft);
+}
+.flow-block.picked {
+  outline: 1.5px solid var(--text-faint);
+  outline-offset: 1px;
+}
+.flow-block.view-waiting {
+  border-style: dashed;
+  color: var(--text-faint);
+}
+.flow-block.view-running,
+.flow-block.view-ready,
+.flow-block.view-blocked {
+  color: var(--text);
+  font-weight: 600;
+}
+.flow-block.view-running {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.flow-block.view-ready {
+  border-color: var(--accent);
+}
+.flow-block.view-blocked {
+  border-color: var(--gap);
+}
+.flow-state {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.view-blocked .flow-state {
+  color: var(--gap);
+}
+.view-done .flow-state,
+.view-waiting .flow-state {
+  color: var(--text-faint);
+}
+.flow-block .flow-state {
+  display: block;
+}
+.flow-split {
+  display: grid;
+  grid-template-columns: auto 1fr;
+}
+.flow-stream {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 4px 0;
+}
+.flow-stream-name {
+  /* Breaks at its spaces, so a long name doesn't push the blocks out. */
+  width: min-content;
+  padding-right: 9px;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+.forks > .flow-stream {
+  padding-left: 14px;
+}
+.forks > .flow-stream > .flow-stream-name {
+  padding-left: 7px;
+}
+.joins > .flow-stream {
+  padding-right: 14px;
+}
+/* A stream shorter than the longest runs its line on to where they join. */
+.joins > .flow-stream > .flow-line {
+  width: auto;
+}
+.joins > .flow-stream > .flow-line::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: var(--flow-line);
+}
+/* Each bracket: a line down the side of the streams, from the first one's middle to the last one's… */
+.forks > .flow-stream::before,
+.joins > .flow-stream::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  background:
+    linear-gradient(var(--flow-line), var(--flow-line)) 0 50% / 100% 1.5px no-repeat,
+    linear-gradient(var(--flow-line), var(--flow-line)) 0 0 / 1.5px 100% no-repeat;
+}
+.forks > .flow-stream::before {
+  left: 0;
+}
+.joins > .flow-stream::after {
+  right: 0;
+  transform: scaleX(-1);
+}
+/* …so it covers only half the first and last. */
+.forks > .flow-stream:first-child::before,
+.joins > .flow-stream:first-child::after {
+  background-size:
+    100% 1.5px,
+    1.5px 50%;
+  background-position:
+    0 50%,
+    0 100%;
+}
+.forks > .flow-stream:last-child::before,
+.joins > .flow-stream:last-child::after {
+  background-size:
+    100% 1.5px,
+    1.5px 50%;
+}
+.flow-now {
+  margin: 8px 0 0;
+  max-width: 76ch;
+}
+.flow-now > div + div {
+  margin-top: 6px;
+}
+.flow-now dt {
+  font-weight: 600;
+}
+.flow-now .flow-state {
+  margin-right: 8px;
+}
+.flow-now dd {
+  margin: 0;
+  color: var(--text-muted);
+}
 .block-table {
   overflow-x: auto;
 }

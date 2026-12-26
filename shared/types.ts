@@ -1,5 +1,6 @@
 // What the server and the page share: projects as stored, and what the server finds out about them
 // (runs, git, files, Claude Code sessions).
+import type { Flow } from "./flow.ts";
 
 /** A link shown with the project (the GitHub repo, W&B, the slides, Hugging Face…). */
 export interface Link {
@@ -67,6 +68,8 @@ export interface Step {
   state: StepState;
   /** Where it's at, in a few words ("Waiting on a review"): always shown. */
   now?: string;
+  /** Its stages, drawn in its details. */
+  flow?: Flow;
   /** The rest of the story: what's done, what's left, open choices. Paragraphs, "- " lists, tables. */
   note?: string;
   /** What it found, written the same way. */

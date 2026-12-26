@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { BadRequestError } from "../core/server/http.ts";
 import { NOW_MAX, RUN_STATES, STEP_STATES, type ManualRun, type Step, type Todo } from "../shared/types.ts";
+import { BLOCK_STATES, findBlocks, placeBlocks, repeatedPaths, type BlockState, type FlowBlock, type FlowSplit } from "../shared/flow.ts";
 import { toProgress, toTime } from "./runs/command.ts";
 import { newId, updateProject } from "./store.ts";
 
@@ -107,7 +108,29 @@ export function changeTodo(projectId: string, which: string, b: Partial<TodoInpu
   }).result;
 }
 
+/** One piece of a flow: a block ({name, state, note}) or a split ({streams}). One schema for both, so a mistake is named where it is. */
+const FlowItem: z.ZodType<FlowBlock | FlowSplit> = z
+  .strictObject({
+    name: z.string().trim().min(1).max(40).optional(),
+    state: z.enum(BLOCK_STATES, `one of ${BLOCK_STATES.join(", ")}, or left out (Flame works out which blocks are ready)`).optional(),
+    note: z.string().trim().max(400).optional(),
+    get streams() {
+      return z
+        .array(z.strictObject({ name: z.string().trim().min(1).max(40), flow: z.array(FlowItem).min(1) }))
+        .min(2)
+        .optional();
+    },
+  })
+  .refine((x) => !!x.name !== !!x.streams && !(x.streams && (x.state || x.note)), "a block ({name, state, note}) or a split ({streams: [{name, flow}, …]})") as unknown as z.ZodType<FlowBlock | FlowSplit>;
+
+export const FlowField = z.array(FlowItem).superRefine((flow, ctx) => {
+  const twice = repeatedPaths(flow);
+  if (twice.length) ctx.addIssue({ code: "custom", message: `two blocks are called ${twice[0]}: give each its own name` });
+  if (placeBlocks(flow).length > 60) ctx.addIssue({ code: "custom", message: "at most 60 blocks" });
+});
+
 export const StepFields = z.object({
+  flow: FlowField.nullable().optional(),
   state: z.enum(STEP_STATES).optional(),
   now: z.string().trim().max(NOW_MAX, `at most ${NOW_MAX} characters: put the rest in note (detail) or results`).optional(),
   note: z.string().optional(),
@@ -137,6 +160,31 @@ export function setStep(projectId: string, which: string, b: z.infer<typeof Step
     if (b.state) step.state = b.state;
     if (b.title) step.title = b.title;
     for (const k of ["now", "note", "results", "report"] as const) if (b[k] !== undefined) step[k] = b[k].trim() || undefined;
+    if (b.flow !== undefined) step.flow = b.flow?.length ? b.flow : undefined;
     return step;
+  }).result;
+}
+
+/** Sets one block of a step's flow; says what it did and what's going on now. */
+export function setBlock(projectId: string, which: string, blockName: string, b: { state?: BlockState | null; note?: string }): string {
+  return updateProject(projectId, (d) => {
+    const want = which.toLowerCase();
+    const step = d.roadmap.flatMap((s) => s.steps).find((x) => x.id === which || x.title.toLowerCase() === want);
+    if (!step) throw new BadRequestError(`No step ${which} in the roadmap.`);
+    if (!step.flow) throw new BadRequestError(`${step.title} has no flow yet: give it one with set_step.`);
+    const found = findBlocks(step.flow, blockName);
+    if (found.length !== 1) {
+      const options = (found.length ? found : placeBlocks(step.flow)).map((x) => x.path).join(", ");
+      throw new BadRequestError(found.length ? `${blockName} could be any of: ${options}.` : `No block ${blockName}. The blocks are: ${options}.`);
+    }
+    const { block, path } = found[0];
+    if (b.state !== undefined) block.state = b.state ?? undefined;
+    if (b.note !== undefined) block.note = b.note.trim() || undefined;
+    const after = placeBlocks(step.flow);
+    const now = (["running", "blocked", "ready"] as const).flatMap((v) => {
+      const at = after.filter((x) => x.view === v).map((x) => x.path);
+      return at.length ? [`${v}: ${at.join(", ")}`] : [];
+    });
+    return `${path}: ${after.find((x) => x.path === path)!.view}. Now ${now.join("; ") || "all done"}.`;
   }).result;
 }
