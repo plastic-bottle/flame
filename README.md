@@ -11,7 +11,10 @@ current: **Copy prompt** on a project gives one everything it needs (below).
   Flame watches can't say when it will finish, so **Set ETA** in its details (or a conversation)
   says so; the ETA is dropped once the run ends or is gone.
 - **The roadmap**: stages of steps, each planned, next, in progress, done, blocked or dropped, kept
-  here or read from markdown files in the repository (`ROADMAP.md`).
+  here or read from markdown files in the repository (`ROADMAP.md`). A step kept here shows where
+  it's at in one line, with **Details** and **Results** behind buttons (paragraphs, lists and tables,
+  and a link to the full report). In `set_step` these are `now` (90 characters at most), `note`,
+  `results` and `report`.
 - **The to-do list**: items added here (with who and when), and the open checkboxes of markdown files
   in the repository (`TODO.md`), which tick off in the file itself.
 - **Git**, for each of the project's repositories: commits not pushed, commits to pull (as of the last
@@ -75,7 +78,7 @@ curl -s localhost:3230/api/projects/<id>/dashboard        # runs, roadmap (with 
 curl -s localhost:3230/api/projects/<id>/tools/report_run -d '{"name": "sft-8b", "state": "running", "progress": 0.4, "eta": "2026-12-15T03:30-05:00"}'
 curl -s localhost:3230/api/projects/<id>/tools/add_todo -d '{"title": "Pick the judge", "owner": "me", "due": "2026-12-16"}'
 curl -s localhost:3230/api/projects/<id>/tools/update_todo -d '{"todo": "Pick the judge", "done": true}'
-curl -s localhost:3230/api/projects/<id>/tools/set_step -d '{"step": "Q2 follow-ups", "state": "done", "note": "34% preference"}'
+curl -s localhost:3230/api/projects/<id>/tools/set_step -d '{"step": "Q2 follow-ups", "state": "running", "now": "Judging, 3 of 5 done"}'
 curl -s localhost:3230/api/projects/<id>/tools/set_eta -d '{"run": "train-pod", "eta": "2026-12-21T04:00-05:00"}'   # a watched run, by name; null clears
 ```
 
