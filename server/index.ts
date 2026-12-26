@@ -226,7 +226,9 @@ app.post(
 
 // ------------------------------------------------------------------ roadmap
 
-const Step = z.object({ id: z.string().optional(), title: z.string().trim().min(1), state: z.enum(STEP_STATES), note: z.string().optional() });
+const Step = z.object({ id: z.string().optional(), title: z.string().trim().min(1), state: z.enum(STEP_STATES), now: z.string().optional(), note: z.string().optional(), results: z.string().optional(), report: z.string().optional() });
+/** A step's texts, without the empty ones. */
+const stepTexts = (x: z.infer<typeof Step>) => Object.fromEntries((["now", "note", "results", "report"] as const).flatMap((k) => (x[k]?.trim() ? [[k, x[k].trim()]] : [])));
 const StageSchema = z.object({ id: z.string().optional(), title: z.string().trim().min(1), steps: z.array(Step) });
 
 app.put(
@@ -235,14 +237,14 @@ app.put(
     const b = body(z.object({ stages: z.array(StageSchema) }), req.body);
     const { data } = updateProject(param(req, "id"), (d) => {
       d.roadmap = b.stages.map(
-        (s): Stage => ({ id: s.id || newId(), title: s.title, steps: s.steps.map((x) => ({ id: x.id || newId(), title: x.title, state: x.state, ...(x.note?.trim() ? { note: x.note.trim() } : {}) })) }),
+        (s): Stage => ({ id: s.id || newId(), title: s.title, steps: s.steps.map((x) => ({ id: x.id || newId(), title: x.title, state: x.state, ...stepTexts(x) })) }),
       );
     });
     res.json(view(data));
   }),
 );
 
-/** Sets one step's state (and note), without sending the whole roadmap. */
+/** Changes one step, without sending the whole roadmap. */
 app.patch(
   "/api/projects/:id/roadmap/:step",
   h((req, res) => {

@@ -2,10 +2,10 @@
 // place; stages read from the project's markdown files are shown as the files have them.
 import { useState } from "react";
 import type { FileTasks, Stage, Step, StepState } from "../../../shared/types.ts";
-import { STEP_STATES } from "../../../shared/types.ts";
+import { NOW_MAX, STEP_STATES } from "../../../shared/types.ts";
 import { STEP_STATE_LABEL } from "../lib/format.ts";
-import { Icon } from "./Icon.tsx";
-import { CodeText, Dialog, MenuButton, Panel, type MenuEntry } from "./ui.tsx";
+import { Chevron, Icon } from "./Icon.tsx";
+import { BlockText, CodeText, Dialog, ExternalLink, MenuButton, Panel, type MenuEntry } from "./ui.tsx";
 
 interface Props {
   stages: Stage[];
@@ -124,11 +124,7 @@ export function RoadmapPanel(props: Props) {
                   <span className="step-title">
                     <CodeText text={step.title} />
                   </span>
-                  {step.note && (
-                    <span className="step-note">
-                      <CodeText text={step.note} />
-                    </span>
-                  )}
+                  <StepInfo step={step} onOpenFile={props.onOpenFile} />
                 </div>
                 <MenuButton
                   className="btn small ghost icon step-more"
@@ -228,6 +224,55 @@ export function RoadmapPanel(props: Props) {
   );
 }
 
+/** Where a step is at, and its detail and results, each behind its button. */
+function StepInfo({ step, onOpenFile }: { step: Step; onOpenFile: (file: string) => void }) {
+  const [open, setOpen] = useState<"note" | "results" | null>(null);
+  // A few words of note need no button.
+  const short = !step.now && step.note && step.note.length <= NOW_MAX && !step.note.includes("\n");
+  const now = short ? step.note : step.now;
+  const detail = short ? undefined : step.note;
+  const results = step.results || step.report;
+  const toggle = (which: "note" | "results", label: string) => (
+    <button className="step-toggle" aria-expanded={open === which} onClick={() => setOpen(open === which ? null : which)}>
+      <Chevron open={open === which} />
+      {label}
+    </button>
+  );
+  return (
+    <>
+      {now && (
+        <span className="step-now">
+          <CodeText text={now} />
+        </span>
+      )}
+      {(detail || results) && (
+        <div className="step-toggles" onDoubleClick={(e) => e.stopPropagation()}>
+          {detail && toggle("note", "Details")}
+          {results && toggle("results", "Results")}
+        </div>
+      )}
+      {open === "note" && detail && (
+        <div className="step-body">
+          <BlockText text={detail} />
+        </div>
+      )}
+      {open === "results" && results && (
+        <div className="step-body">
+          {step.results && <BlockText text={step.results} />}
+          {step.report &&
+            (/^https?:/.test(step.report) ? (
+              <ExternalLink href={step.report}>Report</ExternalLink>
+            ) : (
+              <button className="file-tag" onClick={() => onOpenFile(step.report!)} title={`Open ${step.report}`}>
+                {step.report}
+              </button>
+            ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function StageHead(props: { title: string; steps: StepState[]; menu?: MenuEntry[]; file?: string; onOpen?: () => void }) {
   const counted = props.steps.filter((s) => s !== "dropped");
   const done = counted.filter((s) => s === "done").length;
@@ -295,9 +340,12 @@ function StageDialog(props: { title: string; isNew: boolean; onClose: () => void
 
 function StepDialog(props: { step: Step; onClose: () => void; onSave: (s: Partial<Step>) => void }) {
   const [title, setTitle] = useState(props.step.title);
+  const [now, setNow] = useState(props.step.now ?? "");
   const [note, setNote] = useState(props.step.note ?? "");
+  const [results, setResults] = useState(props.step.results ?? "");
+  const [report, setReport] = useState(props.step.report ?? "");
   const [state, setState] = useState<StepState>(props.step.state);
-  const save = () => title.trim() && props.onSave({ title: title.trim(), note: note.trim() || undefined, state });
+  const save = () => title.trim() && props.onSave({ title: title.trim(), now: now.trim() || undefined, note: note.trim() || undefined, results: results.trim() || undefined, report: report.trim() || undefined, state });
   return (
     <Dialog
       title="Step"
@@ -328,8 +376,20 @@ function StepDialog(props: { step: Step; onClose: () => void; onSave: (s: Partia
         </select>
       </label>
       <label className="field">
-        <span>Note</span>
-        <textarea className="textarea" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        <span>Where it's at</span>
+        <input value={now} maxLength={NOW_MAX} onChange={(e) => setNow(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Details</span>
+        <textarea className="textarea" rows={5} value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Results</span>
+        <textarea className="textarea" rows={5} value={results} onChange={(e) => setResults(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Report</span>
+        <input className="mono" value={report} onChange={(e) => setReport(e.target.value)} placeholder="docs/results/report.md" spellCheck={false} />
       </label>
     </Dialog>
   );

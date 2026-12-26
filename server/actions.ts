@@ -2,7 +2,7 @@
 // reporting a run, adding or ticking off a to-do, setting a roadmap step.
 import { z } from "zod";
 import { BadRequestError } from "../core/server/http.ts";
-import { RUN_STATES, STEP_STATES, type ManualRun, type Step, type Todo } from "../shared/types.ts";
+import { NOW_MAX, RUN_STATES, STEP_STATES, type ManualRun, type Step, type Todo } from "../shared/types.ts";
 import { toProgress, toTime } from "./runs/command.ts";
 import { newId, updateProject } from "./store.ts";
 
@@ -109,7 +109,10 @@ export function changeTodo(projectId: string, which: string, b: Partial<TodoInpu
 
 export const StepFields = z.object({
   state: z.enum(STEP_STATES).optional(),
-  note: z.string().optional().describe("A result or a reason, shown under the step."),
+  now: z.string().trim().max(NOW_MAX, `at most ${NOW_MAX} characters: put the rest in note (detail) or results`).optional(),
+  note: z.string().optional(),
+  results: z.string().optional(),
+  report: z.string().optional(),
   title: z.string().trim().min(1).optional(),
 });
 
@@ -133,7 +136,7 @@ export function setStep(projectId: string, which: string, b: z.infer<typeof Step
     }
     if (b.state) step.state = b.state;
     if (b.title) step.title = b.title;
-    if (b.note !== undefined) step.note = b.note.trim() || undefined;
+    for (const k of ["now", "note", "results", "report"] as const) if (b[k] !== undefined) step[k] = b[k].trim() || undefined;
     return step;
   }).result;
 }

@@ -1,6 +1,7 @@
 // Pieces every panel uses: the panel frame, popup menus, dialogs, and text with `code` in it.
 import { useCallback, useState, type ReactNode } from "react";
 import { useClickOutside, useEscape } from "../../../core/client/hooks.tsx";
+import { parseBlocks } from "../../../shared/blocks.ts";
 import { Icon } from "./Icon.tsx";
 
 export function Panel(props: { title: string; count?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; foot?: ReactNode }) {
@@ -96,6 +97,54 @@ export function CodeText({ text }: { text: string }) {
   return (
     <>
       {parts.map((p, i) => (p.length > 2 && p.startsWith("`") && p.endsWith("`") ? <code key={i}>{p.slice(1, -1)}</code> : p))}
+    </>
+  );
+}
+
+/** A step's detail or results: paragraphs, lists and tables. */
+export function BlockText({ text }: { text: string }) {
+  return (
+    <>
+      {parseBlocks(text).map((b, i) =>
+        b.kind === "text" ? (
+          <p key={i}>
+            <CodeText text={b.text} />
+          </p>
+        ) : b.kind === "list" ? (
+          <ul key={i}>
+            {b.items.map((x, j) => (
+              <li key={j}>
+                <CodeText text={x} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div key={i} className="block-table">
+            <table>
+              <thead>
+                <tr>
+                  {b.head.map((x, j) => (
+                    <th key={j}>
+                      <CodeText text={x} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {b.rows.map((r, j) => (
+                  <tr key={j}>
+                    {r.map((x, k) => (
+                      <td key={k}>
+                        <CodeText text={x} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ),
+      )}
     </>
   );
 }

@@ -36,7 +36,10 @@ export function dashboardText(v: ProjectView, runs: RunsReport, git: RepoState[]
   if (!v.roadmap.length && !v.roadmapFiles.some((f) => f.sections.length)) lines.push("Empty.");
   for (const s of v.roadmap) {
     lines.push(`### ${s.title}`);
-    for (const x of s.steps) lines.push(`- [${x.state}] ${x.title} (id ${x.id})${x.note ? `: ${x.note}` : ""}`);
+    for (const x of s.steps) {
+      lines.push(`- [${x.state}] ${x.title} (id ${x.id})${x.now ? `: ${x.now}` : ""}`);
+      for (const k of ["note", "results", "report"] as const) if (x[k]) lines.push(`  ${k}: ${x[k].replace(/\n/g, "\n    ")}`);
+    }
   }
   for (const f of v.roadmapFiles) {
     for (const s of f.sections) {

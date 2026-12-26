@@ -65,9 +65,18 @@ export interface Step {
   id: string;
   title: string;
   state: StepState;
-  /** A result or a reason ("34% preference, 77% Olympiads"). */
+  /** Where it's at, in a few words ("Waiting on a review"): always shown. */
+  now?: string;
+  /** The rest of the story: what's done, what's left, open choices. Paragraphs, "- " lists, tables. */
   note?: string;
+  /** What it found, written the same way. */
+  results?: string;
+  /** The full write-up: a file in the project, or a link. */
+  report?: string;
 }
+
+/** The longest `now` the API takes: it's one line, not the story. */
+export const NOW_MAX = 90;
 
 export interface Stage {
   id: string;

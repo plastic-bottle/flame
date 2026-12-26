@@ -1,7 +1,7 @@
 // The prompt a project's Copy prompt button copies: pasted into a Claude Code conversation, it tells
 // the conversation what Flame is, what Flame sees on its own, and how to keep the rest current through
 // the API (the text routes under /api/projects/<id>/, in index.ts).
-import { RUN_STATES, STEP_STATES, type ProjectView, type RunSource } from "../shared/types.ts";
+import { NOW_MAX, RUN_STATES, STEP_STATES, type ProjectView, type RunSource } from "../shared/types.ts";
 import { ROOT } from "./paths.ts";
 
 /** States a conversation reports; the others are what Flame works out itself. */
@@ -79,9 +79,14 @@ export function conversationPrompt(v: ProjectView, port: number): string {
     ...call("update_todo", { todo: "Pick the judge", done: true }),
     "```",
     "",
-    `Move the roadmap steps kept in Flame (not in a file) as the work moves: ${list(STEP_STATES.map(String), "or")}, with a note for a result or a reason. With "stage", a step that isn't there yet is added to that stage.`,
+    `Move the roadmap steps kept in Flame (not in a file) as the work moves: ${list(STEP_STATES.map(String), "or")}. Each text has its place, and a call changes only the fields it names:`,
+    `- now: where it's at, in a few words (at most ${NOW_MAX} characters). The only text always shown, so change it whenever that changes, and put nothing else in it.`,
+    "- note: the detail, behind a button: what's done, what's left, open choices. Not results.",
+    "- results: what it found, behind another button. Put numbers that compare conditions in a table.",
+    "- report: the full write-up, a file in the project or a link.",
+    'note and results take paragraphs, "- " lists and markdown tables (\\n between lines); write them to be skimmed, and rewrite them rather than adding on. With "stage", a step that isn\'t there yet is added to that stage.',
     "```sh",
-    ...call("set_step", { step: "Q2 follow-ups", state: "done", note: "34% preference" }),
+    ...call("set_step", { step: "Q2 follow-ups", state: "running", now: "Judging, 3 of 5 done", note: "- Done: generation\n- Left: judge q4 and q5, then train", results: "| | tuned | base |\n|---|---|---|\n| Accuracy | 71% | 52% |", report: "docs/results/q2.md" }),
     "```",
     "",
     `If Flame doesn't answer, it isn't running: say so once (it opens from Cerulean, or with \`npm start\` in ${ROOT}) and go on without it.`,
