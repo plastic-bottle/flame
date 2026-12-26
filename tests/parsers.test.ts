@@ -144,7 +144,7 @@ test("an ssh probe: GPUs, the processes on them, tmux sessions and uptime", () =
   assert.equal(p.uptime, 86400.12);
   assert.equal(shortCommand(p.jobs[0].name), "python -m my_project generate config_a --gpu 0");
   // No GPU tools and no tmux: empty sections, not an error.
-  assert.deepEqual(parseProbe("@@\n@@\n@@\n12\n", now), { gpus: [], jobs: [], uptime: 12 });
+  assert.deepEqual(parseProbe("@@\n@@\n@@\n12\n", now), { gpus: [], jobs: [], uptime: 12, files: [] });
 });
 
 test("RunPod pods: state, hardware, cost, SSH, and idle GPUs that still bill", () => {
