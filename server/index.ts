@@ -20,7 +20,7 @@ import { BLOCK_STATES } from "../shared/flow.ts";
 import { announceChange, watchChanges } from "./changes.ts";
 import { dashboardText, when } from "./dashboard.ts";
 import { conversationPrompt } from "./prompt.ts";
-import { addTodo, changeRun, changeTodo, FlowField, RunFields, setBlock, setStep, setWatchedEta, StepFields, TodoFields, upsertRun } from "./actions.ts";
+import { addTodo, changeRun, changeTodo, FlowField, RunFields, setBlock, setStep, setWatchedEta, StepFields, TodoFields, unwatchMachine, upsertRun, watchMachine } from "./actions.ts";
 import { toTime } from "./runs/command.ts";
 
 const PORT = Number(process.env.PORT ?? 3230);
@@ -126,6 +126,7 @@ app.post(
       roadmap: [],
       runs: [],
       etas: {},
+      progressSeen: {},
     };
     saveNew(data);
     res.json(view(data));
@@ -348,6 +349,27 @@ tool("set_eta", async (id, b) => {
   else setWatchedEta(id, r.key, eta);
   return eta === null ? `${r.name}: no ETA.` : `${r.name}: expected to finish ${when(eta)}.`;
 });
+/** What a machine says right now, for the agent that just hooked it up. */
+async function machineText(id: string, label: string): Promise<string> {
+  const d = getProject(id);
+  const source = d.project.sources.find((s) => s.kind === "ssh" && s.label === label);
+  const { runs } = await projectRuns(d, true);
+  const m = runs.find((r) => r.source === source?.id);
+  if (!m || m.state === "unreachable" || m.state === "failed") return `It doesn't answer: ${m?.detail ?? "no answer"}`;
+  const jobs = Object.keys(getProject(id).progressSeen).filter((k) => k.startsWith(`${source!.id}:`)).map((k) => k.slice(source!.id.length + 1));
+  const said = runs.filter((r) => r.manual && jobs.includes(r.name.toLowerCase())).map((r) => `${r.name} [${r.state}${r.count ? `, ${r.count}` : r.progress !== undefined ? `, ${Math.round(r.progress * 100)}%` : ""}]`);
+  return `It answers${m.gpu ? ` (${m.gpu})` : ""}. ${said.length ? `Progress files: ${said.join("; ")}.` : "No progress files in ~/.flame there yet."}`;
+}
+tool("watch_machine", async (id, b) => {
+  const { address, label } = body(z.object({ address: z.string().trim().min(1), label: z.string().trim().min(1).max(60) }), b);
+  watchMachine(id, address, label);
+  return `Watching ${label} at ${address}. ${await machineText(id, label)}`;
+});
+tool("unwatch_machine", async (id, b) => {
+  const { machine } = body(z.object({ machine: z.string().trim().min(1) }), b);
+  await projectRuns(getProject(id), true); // its jobs' last words
+  return `No longer watching ${unwatchMachine(id, machine)}. The runs its jobs reported stay.`;
+});
 tool("add_todo", (id, b) => {
   const t = addTodo(id, body(TodoFields, b));
   return `Added "${t.title}" (id ${t.id}).`;
@@ -428,6 +450,18 @@ app.get(
     res.json({ set: !!process.env[name] });
   }),
 );
+
+/** What a job on a watched machine uses to say how far it is: conversations copy it there. */
+app.get("/api/flame_progress.py", h((_req, res) => text(res, fs.readFileSync(path.join(ROOT, "pod", "flame_progress.py"), "utf8").replace(/\r\n/g, "\n"))));
+
+// Machines are looked at with no page open too: a job may end, and its pod stop itself, overnight.
+let looking = false;
+setInterval(() => {
+  if (looking) return;
+  looking = true;
+  const watching = listProjects().filter((d) => !d.project.archivedAt && d.project.sources.some((s) => s.kind === "ssh"));
+  void Promise.allSettled(watching.map((d) => projectRuns(d))).finally(() => (looking = false));
+}, 60_000).unref();
 
 app.use("/api", (req, res) => void res.status(404).json({ error: `No route ${req.method} ${req.originalUrl}.` }));
 

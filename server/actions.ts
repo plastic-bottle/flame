@@ -2,9 +2,10 @@
 // reporting a run, adding or ticking off a to-do, setting a roadmap step.
 import { z } from "zod";
 import { BadRequestError } from "../core/server/http.ts";
-import { NOW_MAX, RUN_STATES, STEP_STATES, type ManualRun, type Step, type Todo } from "../shared/types.ts";
+import { NOW_MAX, RUN_STATES, STEP_STATES, type ManualRun, type RunSource, type Step, type Todo } from "../shared/types.ts";
 import { BLOCK_STATES, findBlocks, placeBlocks, repeatedPaths, type BlockState, type FlowBlock, type FlowSplit } from "../shared/flow.ts";
 import { toProgress, toTime } from "./runs/command.ts";
+import { parseAddress } from "./runs/ssh.ts";
 import { newId, updateProject } from "./store.ts";
 
 const Time = z.union([z.number(), z.string()]).nullable().optional();
@@ -30,7 +31,10 @@ function applyRun(r: ManualRun, b: Partial<RunInput>) {
     r.state = state as ManualRun["state"];
   }
   if (b.detail !== undefined) r.detail = b.detail || undefined;
-  if (b.progress !== undefined) r.progress = b.progress === null ? undefined : toProgress(b.progress);
+  if (b.progress !== undefined) {
+    r.progress = b.progress === null ? undefined : toProgress(b.progress);
+    delete r.count; // it counted what the job last said
+  }
   if (b.startedAt !== undefined) r.startedAt = b.startedAt === null ? undefined : toTime(b.startedAt);
   if (b.eta !== undefined) r.eta = b.eta === null ? undefined : toTime(b.eta);
   if (b.url !== undefined) r.url = b.url || undefined;
@@ -58,6 +62,31 @@ export function changeRun(projectId: string, runId: string, b: Partial<RunInput>
     if (!r) throw new BadRequestError("That run is gone.");
     applyRun(r, b);
     return r;
+  }).result;
+}
+
+/** Watches a machine over SSH. One label is one machine: given again, its address is replaced (a new pod has a new one). */
+export function watchMachine(projectId: string, address: string, label: string): RunSource {
+  if (!parseAddress(address)) throw new BadRequestError(`${address} isn't an address: give host:port, or user@host -p port.`);
+  return updateProject(projectId, (d) => {
+    const ssh = d.project.sources.filter((s) => s.kind === "ssh");
+    const found = ssh.find((s) => s.label?.toLowerCase() === label.toLowerCase()) ?? ssh.find((s) => s.address === address);
+    if (found) return Object.assign(found, { address, label, user: undefined });
+    const s: RunSource = { id: newId(), kind: "ssh", address, label };
+    d.project.sources.push(s);
+    return s;
+  }).result;
+}
+
+/** Stops watching a machine, by its label or address. The runs its jobs reported stay. */
+export function unwatchMachine(projectId: string, which: string): string {
+  return updateProject(projectId, (d) => {
+    const want = which.toLowerCase();
+    const s = d.project.sources.find((x) => x.kind === "ssh" && (x.label?.toLowerCase() === want || x.address.toLowerCase() === want));
+    if (!s || s.kind !== "ssh") throw new BadRequestError(`No machine ${which} is watched.`);
+    d.project.sources = d.project.sources.filter((x) => x !== s);
+    for (const k of Object.keys(d.progressSeen)) if (k.startsWith(`${s.id}:`)) delete d.progressSeen[k];
+    return s.label || s.address;
   }).result;
 }
 

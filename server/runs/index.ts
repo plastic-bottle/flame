@@ -1,10 +1,11 @@
 // A project's runs: from each of its sources, plus the ones added by hand or by agents. Each source's
 // answer is kept for a little while, so several projects (or a page polling) don't ask again at once.
 import { ACTIVE_STATES, type ManualRun, type ProjectData, type Run, type RunSource, type RunsReport, type SourceStatus } from "../../shared/types.ts";
-import { updateProject } from "../store.ts";
+import { getProject, updateProject } from "../store.ts";
 import { runCommand } from "./command.ts";
 import { listModal } from "./modal.ts";
 import { listPods, podToRun } from "./runpod.ts";
+import { applyProgress, type ProgressFile } from "./progress.ts";
 import { probeSsh } from "./ssh.ts";
 
 const FRESH_MS = 20_000;
@@ -40,7 +41,7 @@ export function sourceLabel(s: RunSource): string {
   }
 }
 
-async function fromSource(s: RunSource, cwd: string | undefined, force: boolean): Promise<Run[]> {
+async function fromSource(s: RunSource, cwd: string | undefined, force: boolean, onFiles: (files: ProgressFile[]) => void): Promise<Run[]> {
   switch (s.kind) {
     case "runpod": {
       const env = s.keyEnv || "RUNPOD_API_KEY";
@@ -53,13 +54,11 @@ async function fromSource(s: RunSource, cwd: string | undefined, force: boolean)
         .map((p) => podToRun(p, s.id))
         .filter((r): r is Run => r !== null);
     }
-    case "ssh":
-      return [await cached(`ssh:${s.user ?? ""}@${s.address}`, force, () => probeSsh(s.id, s.address, s.user, s.label))].map((r) => ({
-        ...r,
-        key: `${s.id}:host`,
-        source: s.id,
-        name: s.label || s.address,
-      }));
+    case "ssh": {
+      const { run, files } = await cached(`ssh:${s.user ?? ""}@${s.address}`, force, () => probeSsh(s.id, s.address, s.user, s.label));
+      onFiles(files);
+      return [{ ...run, key: `${s.id}:host`, source: s.id, name: s.label || s.address }];
+    }
     case "modal": {
       const runs = await cached(`modal:${s.env ?? ""}`, force, () => listModal("modal", undefined, s.env));
       const m = s.match?.toLowerCase();
@@ -79,6 +78,7 @@ export function manualToRun(m: ManualRun): Run {
     state: m.state,
     detail: m.detail,
     progress: m.progress,
+    count: m.count,
     startedAt: m.startedAt,
     eta: m.eta,
     url: m.url,
@@ -92,11 +92,12 @@ export async function projectRuns(data: ProjectData, force = false): Promise<Run
   const cwd = data.project.folders[0];
   const sources: SourceStatus[] = [];
   const runs: Run[] = [];
+  const machines: { id: string; label: string; files: ProgressFile[] }[] = [];
   await Promise.all(
     data.project.sources.map(async (s) => {
       const label = sourceLabel(s);
       try {
-        const found = await fromSource(s, cwd, force);
+        const found = await fromSource(s, cwd, force, (files) => machines.push({ id: s.id, label, files }));
         runs.push(...found);
         sources.push({ id: s.id, kind: s.kind, label, ok: true, checkedAt: Date.now(), count: found.length });
       } catch (err) {
@@ -109,7 +110,7 @@ export async function projectRuns(data: ProjectData, force = false): Promise<Run
   const order = new Map(data.project.sources.map((s, i) => [s.id, i]));
   runs.sort((a, b) => (order.get(a.source) ?? 0) - (order.get(b.source) ?? 0));
   sources.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-  runs.push(...data.runs.map(manualToRun));
+  runs.push(...takeProgress(data, machines).map(manualToRun));
   const { shown, ended } = applyEtas(runs, sources, data.etas, new Set(data.project.sources.map((s) => s.id)));
   if (ended.length) {
     try {
@@ -119,6 +120,18 @@ export async function projectRuns(data: ProjectData, force = false): Promise<Run
     }
   }
   return { runs: shown, sources, checkedAt: Date.now() };
+}
+
+/** The project's reported runs, once its machines' progress files are taken in (and saved, if they said anything new). */
+function takeProgress(data: ProjectData, machines: { id: string; label: string; files: ProgressFile[] }[]): ManualRun[] {
+  const take = (d: ProjectData) => machines.map((m) => applyProgress(d, m.id, m.label, m.files)).some(Boolean);
+  try {
+    // Tried on a copy first: most looks find nothing new, and then nothing is written.
+    const now = getProject(data.project.id);
+    return take(structuredClone(now)) ? updateProject(data.project.id, take).data.runs : now.runs;
+  } catch {
+    return data.runs; // the project was deleted meanwhile
+  }
 }
 
 /**

@@ -4,6 +4,7 @@
 import type { GpuState, Job, Run } from "../../shared/types.ts";
 import { lastError, run } from "../exec.ts";
 import { KNOWN_HOSTS } from "../paths.ts";
+import { parseProgressFiles, PROGRESS_SCRIPT, type ProgressFile } from "./progress.ts";
 
 /** "203.0.113.7:37546", "root@host -p 22", "ssh root@host -p 22", "host" → user, host, port. */
 export function parseAddress(address: string, user?: string): { user: string; host: string; port?: number } | null {
@@ -37,7 +38,7 @@ export function parseAddress(address: string, user?: string): { user: string; ho
 export const sshCommand = (t: { user: string; host: string; port?: number }) => `ssh ${t.user}@${t.host}${t.port && t.port !== 22 ? ` -p ${t.port}` : ""}`;
 
 // Sections separated by @@: GPUs; the processes using them (pid, seconds running, command); tmux
-// sessions (name, created); seconds since boot.
+// sessions (name, created); seconds since boot; the files its jobs keep on how far they are.
 const SCRIPT = [
   "nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null",
   "echo @@",
@@ -46,11 +47,13 @@ const SCRIPT = [
   "tmux ls -F '#{session_name} #{session_created}' 2>/dev/null",
   "echo @@",
   "cut -d' ' -f1 /proc/uptime 2>/dev/null",
+  "echo @@",
+  PROGRESS_SCRIPT,
 ].join("; ");
 
 /** What the script printed. */
 export function parseProbe(out: string, now = Date.now()) {
-  const [gpuPart = "", procPart = "", tmuxPart = "", upPart = ""] = out.split(/^@@\s*$/m);
+  const [gpuPart = "", procPart = "", tmuxPart = "", upPart = "", filePart = ""] = out.split(/^@@\s*$/m);
   const lines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const gpus: GpuState[] = lines(gpuPart).map((l) => {
     const [name, util, used, total] = l.split(",").map((x) => x.trim());
@@ -67,7 +70,7 @@ export function parseProbe(out: string, now = Date.now()) {
     if (m) jobs.push({ kind: "tmux", name: m[1], elapsed: Math.max(0, Math.round(now / 1000 - Number(m[2]))) });
   }
   const up = Number(lines(upPart)[0]);
-  return { gpus, jobs, uptime: Number.isFinite(up) ? up : undefined };
+  return { gpus, jobs, uptime: Number.isFinite(up) ? up : undefined, files: parseProgressFiles(filePart, now) };
 }
 
 /** A command line, shortened to what says what it is: "python -m my_project train config_a …". */
@@ -79,10 +82,10 @@ export function shortCommand(args: string, max = 90): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
-export async function probeSsh(sourceId: string, address: string, user: string | undefined, label: string | undefined): Promise<Run> {
+export async function probeSsh(sourceId: string, address: string, user: string | undefined, label: string | undefined): Promise<{ run: Run; files: ProgressFile[] }> {
   const target = parseAddress(address, user);
   const base: Run = { key: `${sourceId}:host`, source: sourceId, where: "SSH", name: label || address, state: "unknown", updatedAt: Date.now() };
-  if (!target) return { ...base, state: "failed", detail: "That address can't be read." };
+  if (!target) return { run: { ...base, state: "failed", detail: "That address can't be read." }, files: [] };
   const args = [
     "-o", "BatchMode=yes",
     "-o", "ConnectTimeout=8",
@@ -98,15 +101,15 @@ export async function probeSsh(sourceId: string, address: string, user: string |
   const ssh = sshCommand(target);
   if (r.code === 255 || r.timedOut || r.code === null) {
     const why = r.timedOut ? "No answer" : lastError(r.stderr) || "Can't connect";
-    return { ...base, state: "unreachable", detail: why.replace(/^ssh:\s*/, ""), ssh };
+    return { run: { ...base, state: "unreachable", detail: why.replace(/^ssh:\s*/, ""), ssh }, files: [] };
   }
-  const { gpus, jobs, uptime } = parseProbe(r.stdout);
+  const { gpus, jobs, uptime, files } = parseProbe(r.stdout);
   const gpuJobs = jobs.filter((j) => j.kind === "gpu");
   const busy = gpus.some((g) => (g.util ?? 0) >= 5) || gpuJobs.length > 0;
   const names = [...new Set(gpus.map((g) => g.name))];
   const main = [...gpuJobs].sort((a, b) => (b.elapsed ?? 0) - (a.elapsed ?? 0))[0];
   const tmux = jobs.filter((j) => j.kind === "tmux").map((j) => j.name);
-  return {
+  const machine: Run = {
     ...base,
     state: gpus.length === 0 ? "running" : busy ? "running" : "idle",
     detail: main ? shortCommand(main.name) : tmux.length ? `tmux: ${tmux.join(", ")}` : gpus.length ? "Nothing is using the GPUs" : undefined,
@@ -116,4 +119,5 @@ export async function probeSsh(sourceId: string, address: string, user: string |
     jobs: jobs.length ? jobs.map((j) => (j.kind === "gpu" ? { ...j, name: shortCommand(j.name, 200) } : j)) : undefined,
     ssh,
   };
+  return { run: machine, files };
 }

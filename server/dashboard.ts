@@ -21,7 +21,7 @@ export function dashboardText(v: ProjectView, runs: RunsReport, git: RepoState[]
       r.gpu,
       r.gpus?.some((g) => g.util !== undefined) ? `GPU use ${r.gpus.map((g) => `${g.util ?? "?"}%`).join(", ")}` : undefined,
       r.detail,
-      r.progress !== undefined ? `${Math.round(r.progress * 100)}% done` : undefined,
+      r.progress !== undefined ? `${Math.round(r.progress * 100)}% done${r.count ? ` (${r.count})` : ""}` : r.count,
       r.startedAt ? `started ${ago(r.startedAt)}` : undefined,
       r.eta && !ENDED.has(r.state) ? `expected to finish ${when(r.eta)}` : undefined,
       r.costPerHour ? `$${r.costPerHour.toFixed(2)}/h` : undefined,

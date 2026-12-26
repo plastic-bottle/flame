@@ -132,12 +132,15 @@ function RunRow({ run: r, now, open, onToggle, onEdit, onEditEta }: { run: Run; 
             {FLAGGED.has(r.state) && <span className={`chip ${STATE_CHIP[r.state] ?? "muted-chip"}`}>{RUN_STATE_LABEL[r.state]}</span>}
           </div>
           {r.detail && <div className="run-detail" title={r.detail}>{r.detail}</div>}
+          {r.progress === undefined && r.count && <div className="run-progress">{r.count}</div>}
           {r.progress !== undefined && (
             <div className="run-progress" title={`${Math.round(r.progress * 100)}%`}>
               <div className="progress-bar">
                 <div style={{ width: `${Math.round(r.progress * 100)}%` }} />
               </div>
-              <span>{Math.round(r.progress * 100)}%</span>
+              <span>
+                {Math.round(r.progress * 100)}%{r.count && ` · ${r.count}`}
+              </span>
             </div>
           )}
         </div>

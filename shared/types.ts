@@ -102,6 +102,8 @@ export interface ManualRun {
   detail?: string;
   /** 0 to 1. */
   progress?: number;
+  /** What the progress counts, when the job itself says: "213 / 20,000 answers". */
+  count?: string;
   startedAt?: number;
   /** When it's expected to finish. */
   eta?: number;
@@ -121,6 +123,8 @@ export interface ProjectData {
    * by run key. Each is dropped once its run has ended or is gone.
    */
   etas: Record<string, number>;
+  /** The last version read of each progress file on a watched machine, by "<source id>:<run name>". */
+  progressSeen: Record<string, string>;
 }
 
 // ------------------------------------------------------------------ markdown files
@@ -199,6 +203,7 @@ export interface Run {
   state: RunState;
   detail?: string;
   progress?: number;
+  count?: string;
   startedAt?: number;
   eta?: number;
   /** When its source last said something about it (manual runs: when it was last reported). */

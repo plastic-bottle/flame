@@ -34,7 +34,7 @@ export function conversationPrompt(v: ProjectView, port: number): string {
     );
   sees.push(
     p.sources.length
-      ? `- Runs on ${list(p.sources.map(sourceText))}: their state, GPUs, cost. Not when they'll finish: set that with set_eta (below).`
+      ? `- Runs on ${list(p.sources.map(sourceText))}: their state, GPUs, cost, and what their jobs say of their own progress. Not when they'll finish: set that with set_eta (below).`
       : "- No runs: it watches no pods or machines for this project yet, so it knows only the runs you report.",
   );
   if (p.resultDirs.length) sees.push(`- The newest files in ${list(p.resultDirs)}.`);
@@ -63,6 +63,15 @@ export function conversationPrompt(v: ProjectView, port: number): string {
     ...call("report_run", { name: "sft-8b", where: "2× H100 pod", state: "running", detail: "step 1200/3000", progress: 0.4, eta: "2026-12-15T03:30-05:00" }),
     "```",
     `Only "name" is needed. state is ${list(REPORTED.map(String), "or")}. progress is from 0 to 1, or "40%". eta (when it should finish) and startedAt are ISO dates with their time zone, or epoch seconds. url links to its logs.`,
+    "",
+    "Better, have a long job on a machine you reach over SSH say how far it is itself: the bar then moves with no conversation open, and what it last said stays when the machine is gone. Flame reads the files in ~/.flame there about once a minute, and each updates the run of the same name (so report the run first, with its detail, then leave progress and eta to the job).",
+    `- Put the helper on the machine: curl -s localhost:${port}/api/flame_progress.py. It's one Python file with no dependencies; its first lines show how a job uses it, and how to follow a job that's already running from outside, by counting the rows it writes or reading its log.`,
+    "- Tell Flame where the machine is, and stop when it's gone. One label is one machine: a new pod under the same label takes the old one's place.",
+    "```sh",
+    ...call("watch_machine", { label: "2× B300 pod", address: "203.0.113.7:37546" }),
+    ...call("unwatch_machine", { machine: "2× B300 pod" }),
+    "```",
+    "- If the machine stops itself after a job, have it wait 2 minutes first, so Flame sees how the job ended.",
     "",
     ...(p.sources.length
       ? [

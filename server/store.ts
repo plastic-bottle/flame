@@ -32,6 +32,7 @@ function complete(d: ProjectData): ProjectData {
     roadmap: d.roadmap ?? [],
     runs: d.runs ?? [],
     etas: d.etas ?? {},
+    progressSeen: d.progressSeen ?? {},
   };
 }
 
