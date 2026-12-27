@@ -99,11 +99,13 @@ running shows its time in amber. Only requests from this computer to `localhost`
 ### Jobs that report their own progress
 
 A job on a machine Flame reaches over SSH can keep its own bar moving, with no conversation open. It
-writes a small JSON file in `~/.flame/` there; Flame reads those about once a minute (also with its
-window closed, as long as its server runs) and updates the reported run of the same name: how much is
-done, the percentage, the ETA from its recent pace, and how it ended. What a job last said stays when
-its pod is gone. A job whose process disappears without saying how it ended is marked failed after 3
-minutes. What you or a conversation report in between stands until the job writes again.
+writes a small JSON file in `~/.flame/` there. Flame keeps a connection open to the machine (also with
+its window closed, as long as its server runs) and updates the reported run of the same name: how much
+is done, the percentage and the ETA from its recent pace every 15 seconds, and a start or an end within
+2. So a machine that stops itself after a job need only wait 30 seconds first, which also leaves time to
+connect again if the connection had dropped. What a job last said stays when its pod is gone. A job
+whose process disappears without saying how it ended is marked failed after 3 minutes. What you or a
+conversation report in between stands until the job writes again.
 
 `pod/flame_progress.py` (also at `GET /api/flame_progress.py`) writes the file: from inside a Python job,
 or from outside one that's already running, by counting the rows it writes or reading its log. It needs

@@ -64,14 +64,14 @@ export function conversationPrompt(v: ProjectView, port: number): string {
     "```",
     `Only "name" is needed. state is ${list(REPORTED.map(String), "or")}. progress is from 0 to 1, or "40%". eta (when it should finish) and startedAt are ISO dates with their time zone, or epoch seconds. url links to its logs.`,
     "",
-    "Better, have a long job on a machine you reach over SSH say how far it is itself: the bar then moves with no conversation open, and what it last said stays when the machine is gone. Flame reads the files in ~/.flame there about once a minute, and each updates the run of the same name (so report the run first, with its detail, then leave progress and eta to the job).",
+    "Better, have a long job on a machine you reach over SSH say how far it is itself: the bar then moves with no conversation open, and what it last said stays when the machine is gone. Flame keeps a connection open to it and reads the files in ~/.flame there, and each updates the run of the same name (so report the run first, with its detail, then leave progress and eta to the job).",
     `- Put the helper on the machine: curl -s localhost:${port}/api/flame_progress.py. It's one Python file with no dependencies; its first lines show how a job uses it, and how to follow a job that's already running from outside, by counting the rows it writes or reading its log.`,
     "- Tell Flame where the machine is, and stop when it's gone. One label is one machine: a new pod under the same label takes the old one's place.",
     "```sh",
     ...call("watch_machine", { label: "2× B300 pod", address: "203.0.113.7:37546" }),
     ...call("unwatch_machine", { machine: "2× B300 pod" }),
     "```",
-    "- If the machine stops itself after a job, have it wait 2 minutes first, so Flame sees how the job ended.",
+    "- If the machine stops itself after a job, have it wait 30 seconds first, so Flame sees how the job ended.",
     "",
     ...(p.sources.length
       ? [
