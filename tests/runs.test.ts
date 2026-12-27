@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ManualRun, ProjectData, Run, RunState, SourceStatus } from "../shared/types.ts";
+import { takeAnswers } from "../server/runs/follow.ts";
 import { applyEtas } from "../server/runs/index.ts";
 import { applyProgress, parseProgressFiles } from "../server/runs/progress.ts";
 
@@ -69,6 +70,31 @@ test("a job's file updates the run of its name each time it's written, and what'
   assert.equal(look([1, "1", gen(50)]), false);
   assert.equal(look([1, "1", gen(60)]), true);
   assert.deepEqual(d.runs.map((r) => [r.name, r.where, r.progress]), [["gen", "B300", 0.6]]);
+});
+
+test("an answer that arrives late with an older file doesn't bring back a job that ended", () => {
+  const d = { runs: [], progressSeen: {} } as unknown as ProjectData;
+  const early = files([9, "1", { name: "gen", done: 90, total: 100 }]);
+  const end = files([1.5, "0", { name: "gen", state: "done", done: 100, total: 100 }]);
+  applyProgress(d, "pod", "B300", early);
+  assert.equal(applyProgress(d, "pod", "B300", end), true);
+  assert.equal(applyProgress(d, "pod", "B300", early), false);
+  assert.deepEqual(d.runs.map((r) => [r.state, r.progress]), [["done", 1]]);
+  assert.equal(applyProgress(d, "pod", "B300", files([0.5, "1", { name: "gen", done: 0, total: 100 }])), true, "but the job may start again");
+  assert.equal(d.runs[0].state, "running");
+});
+
+test("answers over an open connection are read whole, however they arrive", () => {
+  const one = `5000\n@file 4990.123 1\n{"name": "gen", "done": 1}\n@end\n`;
+  let buffer = "";
+  const got: string[] = [];
+  for (const chunk of `${one}${one.replace('"done": 1', '"done": 2')}5015\n@fi`.match(/[\s\S]{1,7}/g)!) {
+    const { answers, rest } = takeAnswers(buffer + chunk);
+    buffer = rest;
+    got.push(...answers);
+  }
+  assert.deepEqual(got.map((a) => parseProgressFiles(a).map((f) => f.count)), [["1"], ["2"]]);
+  assert.equal(buffer, "5015\n@fi");
 });
 
 test("a job that died is marked failed after a while, unless someone has said otherwise; leftovers make no runs", () => {
