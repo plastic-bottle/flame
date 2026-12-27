@@ -82,22 +82,24 @@ export function shortCommand(args: string, max = 90): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
+/** ssh's arguments for a machine, up to the command to run there. */
+export const sshArgs = (t: { user: string; host: string; port?: number }, more: string[] = []): string[] => [
+  "-o", "BatchMode=yes",
+  "-o", "ConnectTimeout=8",
+  "-o", "StrictHostKeyChecking=no",
+  // Quoted, with forward slashes: ssh splits this option's value at spaces and reads backslashes as escapes.
+  "-o", `UserKnownHostsFile="${KNOWN_HOSTS.replace(/\\/g, "/")}"`,
+  "-o", "LogLevel=ERROR",
+  ...more,
+  ...(t.port ? ["-p", String(t.port)] : []),
+  `${t.user}@${t.host}`,
+];
+
 export async function probeSsh(sourceId: string, address: string, user: string | undefined, label: string | undefined): Promise<{ run: Run; files: ProgressFile[] }> {
   const target = parseAddress(address, user);
   const base: Run = { key: `${sourceId}:host`, source: sourceId, where: "SSH", name: label || address, state: "unknown", updatedAt: Date.now() };
   if (!target) return { run: { ...base, state: "failed", detail: "That address can't be read." }, files: [] };
-  const args = [
-    "-o", "BatchMode=yes",
-    "-o", "ConnectTimeout=8",
-    "-o", "StrictHostKeyChecking=no",
-    // Quoted, with forward slashes: ssh splits this option's value at spaces and reads backslashes as escapes.
-    "-o", `UserKnownHostsFile="${KNOWN_HOSTS.replace(/\\/g, "/")}"`,
-    "-o", "LogLevel=ERROR",
-    ...(target.port ? ["-p", String(target.port)] : []),
-    `${target.user}@${target.host}`,
-    SCRIPT,
-  ];
-  const r = await run("ssh", args, { timeoutMs: 20_000 });
+  const r = await run("ssh", [...sshArgs(target), SCRIPT], { timeoutMs: 20_000 });
   const ssh = sshCommand(target);
   if (r.code === 255 || r.timedOut || r.code === null) {
     const why = r.timedOut ? "No answer" : lastError(r.stderr) || "Can't connect";

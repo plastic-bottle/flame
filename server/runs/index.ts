@@ -110,7 +110,8 @@ export async function projectRuns(data: ProjectData, force = false): Promise<Run
   const order = new Map(data.project.sources.map((s, i) => [s.id, i]));
   runs.sort((a, b) => (order.get(a.source) ?? 0) - (order.get(b.source) ?? 0));
   sources.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-  runs.push(...takeProgress(data, machines).map(manualToRun));
+  saveProgress(data.project.id, machines);
+  runs.push(...reportedRuns(data).map(manualToRun));
   const { shown, ended } = applyEtas(runs, sources, data.etas, new Set(data.project.sources.map((s) => s.id)));
   if (ended.length) {
     try {
@@ -122,13 +123,21 @@ export async function projectRuns(data: ProjectData, force = false): Promise<Run
   return { runs: shown, sources, checkedAt: Date.now() };
 }
 
-/** The project's reported runs, once its machines' progress files are taken in (and saved, if they said anything new). */
-function takeProgress(data: ProjectData, machines: { id: string; label: string; files: ProgressFile[] }[]): ManualRun[] {
+/** Takes a project's machines' progress files in, and saves it if they said anything new (which it returns). */
+export function saveProgress(projectId: string, machines: { id: string; label: string; files: ProgressFile[] }[]): boolean {
   const take = (d: ProjectData) => machines.map((m) => applyProgress(d, m.id, m.label, m.files)).some(Boolean);
   try {
-    // Tried on a copy first: most looks find nothing new, and then nothing is written.
-    const now = getProject(data.project.id);
-    return take(structuredClone(now)) ? updateProject(data.project.id, take).data.runs : now.runs;
+    // Tried on the copy just read: most looks find nothing new, and then nothing is written.
+    return take(getProject(projectId)) && updateProject(projectId, take).result;
+  } catch {
+    return false; // the project was deleted meanwhile
+  }
+}
+
+/** The project's reported runs as they are now. */
+function reportedRuns(data: ProjectData): ManualRun[] {
+  try {
+    return getProject(data.project.id).runs;
   } catch {
     return data.runs; // the project was deleted meanwhile
   }

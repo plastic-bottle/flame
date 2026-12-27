@@ -11,6 +11,7 @@ import { STEP_STATES, type ProjectData, type ProjectSummary, type ProjectView, t
 import { detectSetup, inProject, newestResults, readTaskFiles, resolveIn, setFileTask } from "./files.ts";
 import { fetchRepo, repoState, webUrl } from "./git.ts";
 import { ROOT } from "./paths.ts";
+import { followMachines } from "./runs/follow.ts";
 import { projectRuns } from "./runs/index.ts";
 import { projectSessions } from "./sessions.ts";
 import { deleteProject, getProject, idFor, listProjects, newId, saveNew, updateProject } from "./store.ts";
@@ -462,6 +463,8 @@ setInterval(() => {
   const watching = listProjects().filter((d) => !d.project.archivedAt && d.project.sources.some((s) => s.kind === "ssh"));
   void Promise.allSettled(watching.map((d) => projectRuns(d))).finally(() => (looking = false));
 }, 60_000).unref();
+// Between those looks, they say themselves when a job starts, moves on or ends.
+setInterval(followMachines, 5_000).unref();
 
 app.use("/api", (req, res) => void res.status(404).json({ error: `No route ${req.method} ${req.originalUrl}.` }));
 

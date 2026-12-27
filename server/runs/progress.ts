@@ -8,7 +8,7 @@ import { toProgress, toState, toTime } from "./command.ts";
 /** Prints the machine's time, then each file: when it was written, whether its process lives (1, 0, or -), and its JSON. */
 export const PROGRESS_SCRIPT = [
   "date +%s",
-  `ls -t "$HOME"/.flame/*.json 2>/dev/null | head -n 30 | while read -r f; do p=$(grep -o '"pid": *[0-9]*' "$f" | grep -o '[0-9]*$' | head -n 1); a=-; if [ -n "$p" ]; then if [ -d "/proc/$p" ]; then a=1; else a=0; fi; fi; echo "@file $(stat -c %Y "$f") $a"; head -c 4000 "$f"; echo; done`,
+  `ls -t "$HOME"/.flame/*.json 2>/dev/null | head -n 30 | while read -r f; do p=$(grep -o '"pid": *[0-9]*' "$f" | grep -o '[0-9]*$' | head -n 1); a=-; if [ -n "$p" ]; then if [ -d "/proc/$p" ]; then a=1; else a=0; fi; fi; echo "@file $(stat -c %.3Y "$f") $a"; head -c 4000 "$f"; echo; done`,
 ].join("; ");
 
 export interface ProgressFile {
@@ -25,7 +25,7 @@ export interface ProgressFile {
   age: number;
   /** Its process is gone. */
   dead: boolean;
-  /** Changes when the file does. */
+  /** When it was written by the machine's clock, then a hash of it: changes when the file does. */
   stamp: string;
 }
 
@@ -34,7 +34,7 @@ export function parseProgressFiles(out: string, now = Date.now()): ProgressFile[
   const clock = Number(head.trim());
   const files: ProgressFile[] = [];
   for (const part of parts) {
-    const m = /^(\d+) ([01-])\r?\n([\s\S]*)$/.exec(part);
+    const m = /^(\d+(?:\.\d+)?) ([01-])\r?\n([\s\S]*)$/.exec(part);
     if (!m || !Number.isFinite(clock)) continue;
     let j: Record<string, unknown>;
     try {
@@ -60,7 +60,7 @@ export function parseProgressFiles(out: string, now = Date.now()): ProgressFile[
       at: now - age * 1000,
       age,
       dead: m[2] === "0",
-      stamp: createHash("sha1").update(`${m[1]}\n${m[3].trim()}`).digest("hex").slice(0, 12),
+      stamp: `${m[1]}-${createHash("sha1").update(m[3].trim()).digest("hex").slice(0, 12)}`,
     });
   }
   return files;
@@ -76,7 +76,8 @@ const WOBBLE_MS = 5_000;
 /**
  * Brings the project's reported runs up to date with a machine's files; says whether anything changed.
  * A file counts once each time it's written, so what someone reports (or deletes) after it stands
- * until the job writes again.
+ * until the job writes again. An answer that took longer, or was kept, may hold an older file than
+ * one already taken in: that one doesn't count, or a job that ended would be running again.
  */
 export function applyProgress(d: ProjectData, sourceId: string, where: string, files: ProgressFile[]): boolean {
   let changed = false;
@@ -92,6 +93,7 @@ export function applyProgress(d: ProjectData, sourceId: string, where: string, f
       }
       continue;
     }
+    if (seen?.includes("-") && Number.parseFloat(f.stamp) < Number.parseFloat(seen)) continue;
     d.progressSeen[key] = f.stamp;
     changed = true;
     // The first look at a file: someone may have said something newer, or it may be long over.
